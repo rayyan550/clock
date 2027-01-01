@@ -28,7 +28,10 @@ h1 { font-size: 22px; font-weight: 400; }
 .icon { font-size: 24px; }
 #menu { position: absolute; right: 0; top: 36px; width: 250px; background: var(--item); border-radius: 14px; padding: 6px 0; z-index: 2; box-shadow: 0 6px 20px #0008; }
 #menu > * { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; padding: 12px 18px; cursor: pointer; }
-#menu option { background: var(--item); }
+#snoozeDialog { margin: auto; width: min(80vw, 280px); padding: 20px 12px; border-radius: 28px; background: var(--item); }
+#snoozeDialog p { padding: 0 12px 10px; }
+#snoozeList button { display: block; width: 100%; padding: 12px; border-radius: 24px; text-align: left; }
+#snoozeList button.on { background: var(--blue); color: #00344f; }
 
 .card { background: var(--card); border-radius: 24px; padding: 30px 20px 18px; margin-bottom: 10px; cursor: pointer; color: var(--muted); }
 .card .row { margin-top: 24px; }
@@ -103,10 +106,7 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
       <h1>Alarms</h1>
       <button id="menuBtn" class="icon" aria-label="More options">⋮</button>
       <div id="menu" hidden>
-        <label>Snooze time <select id="snooze">
-          <option value="1">1 min</option><option value="5">5 min</option><option value="10">10 min</option>
-          <option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option>
-        </select></label>
+        <button id="snoozeMenuBtn">Snooze time <em id="snoozeText"></em></button>
         <button id="clearBtn">Delete all alarms</button>
       </div>
     </header>
@@ -173,6 +173,11 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
       <button id="cancelBtn">Cancel</button>
       <button id="okBtn">OK</button>
     </div>
+  </dialog>
+
+  <dialog id="snoozeDialog">
+    <p>Snooze time</p>
+    <div id="snoozeList"></div>
   </dialog>
 
   <dialog id="ring">
@@ -305,7 +310,7 @@ $('deleteBtn').onclick = () => {
 };
 
 // Tapping outside the sheet or time picker closes it without saving
-['sheet', 'picker'].forEach(id => {
+['sheet', 'picker', 'snoozeDialog'].forEach(id => {
   const dialog = $(id);
   const outside = e => {
     const r = dialog.getBoundingClientRect();
@@ -393,10 +398,20 @@ delete settings.sound;
 
 function showSettings() {
   store('clock-settings', settings);
-  $('snooze').value = settings.snooze;
+  $('snoozeText').textContent = `${settings.snooze} min`;
 }
 showSettings();
-$('snooze').onchange = () => { settings.snooze = Number($('snooze').value); showSettings(); };
+$('snoozeMenuBtn').onclick = () => {
+  $('menu').hidden = true;
+  $('snoozeList').replaceChildren(...[1, 5, 10, 15, 20, 30].map(min => {
+    const b = document.createElement('button');
+    b.textContent = `${min} min`;
+    b.className = min === settings.snooze ? 'on' : '';
+    b.onclick = () => { settings.snooze = min; showSettings(); $('snoozeDialog').close(); };
+    return b;
+  }));
+  $('snoozeDialog').showModal();
+};
 
 // The chosen MP3 is saved so it is still there after a reload
 $('sound').onchange = async () => {
