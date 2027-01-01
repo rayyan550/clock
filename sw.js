@@ -1,6 +1,7 @@
 // Lets the app open without internet.
-const CACHE = 'my-timer-v3';
-const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'my-timer-v4';
+const FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png',
+  'alarm tones/tone1.mp3', 'alarm tones/tone2.mp3', 'alarm tones/tone3.mp3'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
