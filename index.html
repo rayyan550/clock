@@ -8,8 +8,8 @@
   <meta name="theme-color" content="#111416">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Clock">
-  <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-512.png">
+  <link rel="icon" href="icon-512.png">
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500&display=swap" rel="stylesheet">
   <style>
 :root {
@@ -68,7 +68,24 @@ dialog::backdrop { background: #000a; }
 .item input:not(.switch) { min-width: 0; text-align: right; }
 .item select { min-width: 0; max-width: 55%; color: var(--blue); }
 .item option { background: var(--item); }
-.item em { font-style: normal; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--blue); }
+.item em { margin-left: auto; font-style: normal; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--blue); }
+button.item { width: 100%; text-align: left; }
+
+#soundDialog { width: 100%; max-width: 420px; height: 100dvh; max-height: 100dvh; margin: auto; padding: 0 0 24px; background: var(--bg); }
+.sound-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 16px; padding: 14px 18px; background: var(--bg); }
+.sound-head h1 { font-size: 20px; }
+#soundDialog h2 { padding: 18px 22px 6px; font-size: 14px; font-weight: 500; color: var(--blue); }
+.sound-row { position: relative; display: flex; align-items: center; padding-right: 10px; }
+.sound-row.on { background: var(--card); }
+.pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 0 12px 0 22px; text-align: left; }
+.badge { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--item); }
+.badge.add { background: #004c6d; font-size: 28px; font-weight: 300; }
+.badge svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.label { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tick { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: #00344f; font-size: 14px; font-weight: 700; }
+.more { flex: none; width: 36px; height: 44px; font-size: 22px; }
+.drop { position: absolute; top: calc(50% + 20px); right: 14px; z-index: 1; min-width: 150px; padding: 6px 0; border-radius: 14px; background: var(--item); box-shadow: 0 6px 20px #0008; }
+.drop button { width: 100%; padding: 12px 18px; text-align: left; }
 
 #picker { margin: auto; width: min(94vw, 360px); padding: 24px; border-radius: 28px; background: var(--item); }
 .fields { display: flex; gap: 8px; margin-top: 20px; align-items: flex-start; }
@@ -152,14 +169,28 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
     </div>
     <div class="group">
       <label class="item">🏷️ <span>Alarm name</span><input id="name" placeholder="Alarm" maxlength="30"></label>
-      <label class="item">🔔 <span>Sound</span><select id="tone"></select></label>
-      <label class="item">🎵 <span>Use my MP3</span><em id="soundName"></em><input type="file" id="sound" accept="audio/*,.mp3" hidden></label>
+      <button type="button" class="item" id="soundBtn">🔔 <span>Sound</span><em id="soundName"></em></button>
       <label class="item">📳 <span>Vibrate</span><input type="checkbox" id="vibrate" class="switch"></label>
     </div>
     <div class="row">
       <button id="deleteBtn" class="pill danger">Delete</button>
       <button id="saveBtn" class="pill primary">Save</button>
     </div>
+  </dialog>
+
+  <dialog id="soundDialog" aria-labelledby="soundTitle">
+    <div class="sound-head">
+      <button id="soundBack" class="icon" aria-label="Back">←</button>
+      <h1 id="soundTitle">Alarm sound</h1>
+    </div>
+    <h2>Your sounds</h2>
+    <div class="sound-row">
+      <button class="pick" id="addSound"><span class="badge add">+</span><span class="label">Add new</span></button>
+    </div>
+    <input type="file" id="sound" accept="audio/*,.mp3" hidden>
+    <div id="ownSounds"></div>
+    <h2>Device sounds</h2>
+    <div id="deviceSounds"></div>
   </dialog>
 
   <dialog id="picker">
@@ -198,8 +229,7 @@ function load(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
 function store(key, value) {
-  // the decoded audio ("buffer") is not saved, it is rebuilt from the MP3
-  try { localStorage.setItem(key, JSON.stringify(value, (k, v) => k === 'buffer' ? undefined : v)); } catch {}
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 function soundDB(mode, action) {
   return new Promise((resolve, reject) => {
@@ -287,11 +317,7 @@ function openSheet(a) {
 }
 
 function renderSheet() {
-  const options = TONES.map((t, i) => new Option(t.name, i));
-  if (draft.sound) options.push(new Option(draft.sound.name, 'own'));
-  $('tone').replaceChildren(...options);
-  $('tone').value = draft.sound ? 'own' : draft.tone || 0;
-  $('soundName').textContent = 'Choose';
+  $('soundName').textContent = draft.sound ? draft.sound.name : draft.tone === -1 ? 'Silent' : TONES[draft.tone || 0].name;
   $('sheetTime').innerHTML = timeHTML(draft);
   $('sheetStatus').textContent = draft.on ? 'Alarm is on' : 'Alarm is off';
   $('days').replaceChildren(...DAY_NAMES.map((day, i) => {
@@ -398,7 +424,7 @@ document.addEventListener('pointerdown', () => {
 
 // Built-in tones: these MP3 files are in the "alarm tones" folder next to the page
 const TONES = [
-  { name: 'Tone 1', file: 'alarm tones/tone1.mp3' },
+  { name: 'Tone 1 (Default)', file: 'alarm tones/tone1.mp3' },
   { name: 'Tone 2', file: 'alarm tones/tone2.mp3' },
   { name: 'Tone 3', file: 'alarm tones/tone3.mp3' }
 ];
@@ -421,12 +447,24 @@ function stopSound() {
   player = null;
 }
 
-// Plays the alarm's own MP3 if it has one, otherwise a built-in tone
+// Uploaded MP3s are decoded when first needed, then kept in memory
+const soundCache = {};
+function loadSound(key) {
+  audio ||= new AudioContext();
+  soundCache[key] ||= soundDB('readonly', s => s.get(key))
+    .then(file => file.arrayBuffer())
+    .then(data => audio.decodeAudioData(data))
+    .catch(e => { delete soundCache[key]; throw e; });
+  return soundCache[key];
+}
+
+// Plays the alarm's own MP3 if it has one, otherwise a built-in tone (-1 is Silent)
 async function playSound(sound, tone = 0, seconds) {
   stopSound();
   const id = playId;
-  if (!audio) return;
-  const buffer = sound?.buffer || await loadTone(tone).catch(() => null);
+  if (!audio || (!sound && tone < 0)) return;
+  let buffer = sound ? await loadSound(sound.key).catch(() => null) : null;
+  buffer ||= await loadTone(Math.max(tone, 0)).catch(() => null);
   if (!buffer || id !== playId) return; // stopped while loading
   player = audio.createBufferSource();
   player.buffer = buffer;
@@ -459,14 +497,87 @@ $('snoozeMenuBtn').onclick = () => {
   $('snoozeDialog').showModal();
 };
 
-// Picking a tone plays a short preview
-$('tone').onchange = () => {
-  if ($('tone').value === 'own') return;
-  draft.tone = Number($('tone').value);
-  delete draft.sound;
+/* Sound picker */
+// All uploaded MP3s, shared by every alarm
+const library = load('clock-sound-list') || [];
+// MP3s chosen before this list existed are added to it
+alarms.forEach(a => {
+  if (a.sound && !library.some(x => x.key === a.sound.key)) library.push({ name: a.sound.name, key: a.sound.key });
+});
+store('clock-sound-list', library);
+
+const svg = paths => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const BELL = svg('<path d="M6 17v-6a6 6 0 0 1 12 0v6M4 17h16M10 21h4M2 8a8 8 0 0 1 3-5M22 8a8 8 0 0 0-3-5"/>');
+const BELL_OFF = svg('<path d="M6 17v-6c0-1 .2-2 .7-2.8M9.5 5.5A6 6 0 0 1 18 11v3M4 17h13M10 21h4M3 3l18 18"/>');
+function soundRow(name, icon, selected, choose) {
+  const row = document.createElement('div');
+  row.className = selected ? 'sound-row on' : 'sound-row';
+  row.innerHTML = `<button class="pick" aria-pressed="${selected}"><span class="badge">${icon}</span><span class="label"></span>${selected ? '<span class="tick">✓</span>' : ''}</button>`;
+  row.querySelector('.label').textContent = name;
+  row.firstChild.onclick = choose;
+  return row;
+}
+
+// tone: -1 is Silent, 0 and up are built-in tones. sound: an uploaded MP3, or null.
+function chooseSound(tone, sound) {
+  draft.tone = tone;
+  if (sound) draft.sound = { name: sound.name, key: sound.key };
+  else delete draft.sound;
   renderSheet();
-  playSound(null, draft.tone, 4);
+  renderSounds();
+  playSound(draft.sound, tone, 4); // short preview
+}
+
+function renderSounds() {
+  $('ownSounds').replaceChildren(...library.map(item => {
+    const row = soundRow(item.name, BELL, draft.sound?.key === item.key, () => chooseSound(0, item));
+    const more = document.createElement('button');
+    more.className = 'more';
+    more.textContent = '⋮';
+    more.setAttribute('aria-label', 'Options for ' + item.name);
+    const drop = document.createElement('div');
+    drop.className = 'drop';
+    drop.hidden = true;
+    drop.innerHTML = '<button>Remove</button>';
+    drop.firstChild.onclick = () => removeSound(item.key);
+    more.onclick = () => drop.hidden = !drop.hidden;
+    row.append(more, drop);
+    return row;
+  }));
+  const device = (name, tone) => soundRow(name, tone < 0 ? BELL_OFF : BELL,
+    !draft.sound && (draft.tone || 0) === tone, () => chooseSound(tone, null));
+  $('deviceSounds').replaceChildren(device('Silent', -1), ...TONES.map((t, i) => device(t.name, i)));
+}
+
+// Alarms that used a removed MP3 go back to the first built-in tone
+function removeSound(key) {
+  stopSound();
+  library.splice(library.findIndex(x => x.key === key), 1);
+  store('clock-sound-list', library);
+  delete soundCache[key];
+  soundDB('readwrite', s => s.delete(key)).catch(() => {});
+  [...alarms, draft].forEach(a => { if (a.sound?.key === key) delete a.sound; });
+  store('clock-alarms', alarms);
+  renderSheet();
+  renderSounds();
+}
+
+// Tapping anywhere else closes the dropdown, without choosing what was tapped
+$('soundDialog').addEventListener('click', e => {
+  const drop = $('soundDialog').querySelector('.drop:not([hidden])');
+  if (!drop || drop.parentNode.querySelector('.more') === e.target || drop.contains(e.target)) return;
+  drop.hidden = true;
+  e.stopPropagation();
+}, true);
+
+$('soundBtn').onclick = () => {
+  renderSounds();
+  $('soundDialog').showModal();
+  $('soundDialog').scrollTop = 0;
 };
+$('soundBack').onclick = () => $('soundDialog').close();
+$('soundDialog').onclose = stopSound;
+$('addSound').onclick = () => $('sound').click();
 $('sheet').onclose = stopSound;
 
 // The chosen MP3 is saved so it is still there after a reload
@@ -476,16 +587,22 @@ $('sound').onchange = async () => {
   $('sound').value = '';
   const target = draft;
   audio ||= new AudioContext();
-  $('soundName').textContent = 'Loading…';
+  const label = $('addSound').querySelector('.label');
+  label.textContent = 'Loading…';
   try {
     const buffer = await audio.decodeAudioData(await file.arrayBuffer());
-    const key = String(Date.now());
-    target.sound = { name: file.name, key, buffer };
-    soundDB('readwrite', s => s.put(file, key)).catch(() => alert('The MP3 could not be saved, so it will be lost on reload.'));
+    const item = { name: file.name, key: String(Date.now()) };
+    soundCache[item.key] = Promise.resolve(buffer);
+    await soundDB('readwrite', s => s.put(file, item.key))
+      .catch(() => alert('The MP3 could not be saved, so it will be lost on reload.'));
+    library.push(item);
+    store('clock-sound-list', library);
+    if (draft === target && $('soundDialog').open && !ringing) chooseSound(0, item);
+    else if ($('soundDialog').open) renderSounds();
   } catch {
     alert('That file could not be played. Try another MP3.');
   }
-  renderSheet();
+  label.textContent = 'Add new';
 };
 
 // Short buzz when Vibrate is switched on, as a quick test
@@ -532,16 +649,11 @@ alarms.forEach(a => {
 render();
 
 async function loadSounds() {
-  const used = alarms.map(a => a.sound?.key);
   for (const key of await soundDB('readonly', s => s.getAllKeys())) {
-    if (!used.includes(key)) await soundDB('readwrite', s => s.delete(key)); // no alarm uses it
+    if (!library.some(x => x.key === key)) await soundDB('readwrite', s => s.delete(key)); // not in the list
   }
-  for (const a of alarms.filter(a => a.sound)) {
-    const file = await soundDB('readonly', s => s.get(a.sound.key));
-    if (!file) continue;
-    audio ||= new AudioContext();
-    a.sound.buffer = await audio.decodeAudioData(await file.arrayBuffer());
-  }
+  // get the MP3s that alarms use ready in advance
+  for (const a of alarms.filter(a => a.sound)) await loadSound(a.sound.key);
 }
 loadSounds().catch(() => {}); // if this fails, the alarm uses its built-in tone
 
