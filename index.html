@@ -40,10 +40,11 @@ h1 { font-size: 22px; font-weight: 400; }
 .time small { font-size: 16px; margin-left: 4px; }
 .big { font-weight: 500; color: var(--text); }
 
-.switch { appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid #8c9198; background: #33373b; position: relative; cursor: pointer; }
-.switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #8c9198; top: 6px; left: 6px; transition: .2s; }
+.switch { appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid #8c9198; background: #33373b; position: relative; cursor: pointer; transition: background-color .3s, border-color .3s; }
+.switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #8c9198; top: 6px; left: 6px; transition: all .3s cubic-bezier(.34, 1.4, .64, 1); }
 .switch:checked { background: var(--blue); border-color: var(--blue); }
 .switch:checked::after { background: #00344f; width: 24px; height: 24px; top: 2px; left: 22px; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
 
 #addBtn { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: max(16px, calc(50% - 196px)); width: 80px; height: 80px; border-radius: 24px; background: var(--blue); color: #00344f; font-size: 36px; font-weight: 300; }
 
@@ -65,6 +66,8 @@ dialog::backdrop { background: #000a; }
 .item { display: flex; align-items: center; gap: 14px; background: var(--item); padding: 0 24px; min-height: 60px; }
 .item span { flex: 1; white-space: nowrap; }
 .item input:not(.switch) { min-width: 0; text-align: right; }
+.item select { min-width: 0; max-width: 55%; color: var(--blue); }
+.item option { background: var(--item); }
 .item em { font-style: normal; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--blue); }
 
 #picker { margin: auto; width: min(94vw, 360px); padding: 24px; border-radius: 28px; background: var(--item); }
@@ -149,7 +152,8 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
     </div>
     <div class="group">
       <label class="item">🏷️ <span>Alarm name</span><input id="name" placeholder="Alarm" maxlength="30"></label>
-      <label class="item">🔔 <span>Sound</span><em id="soundName"></em><input type="file" id="sound" accept="audio/*,.mp3" hidden></label>
+      <label class="item">🔔 <span>Sound</span><select id="tone"></select></label>
+      <label class="item">🎵 <span>Use my MP3</span><em id="soundName"></em><input type="file" id="sound" accept="audio/*,.mp3" hidden></label>
       <label class="item">📳 <span>Vibrate</span><input type="checkbox" id="vibrate" class="switch"></label>
     </div>
     <div class="row">
@@ -247,6 +251,8 @@ function status(a) {
   return d.toDateString() === today.toDateString() ? 'Tomorrow' : d.toDateString().slice(0, 10);
 }
 
+const cardLabel = a => (a.name ? a.name + ' · ' : '') + status(a);
+
 function render() {
   store('clock-alarms', alarms);
   $('list').replaceChildren(...alarms.map(a => {
@@ -254,11 +260,17 @@ function render() {
     card.className = 'card';
     card.innerHTML = `<div></div><div class="row"><div class="time">${timeHTML(a)}</div>
       <input type="checkbox" class="switch" aria-label="Alarm on or off"></div>`;
-    card.firstChild.textContent = (a.name ? a.name + ' · ' : '') + status(a);
+    card.firstChild.textContent = cardLabel(a);
     const toggle = card.querySelector('input');
     toggle.checked = a.on;
     toggle.onclick = e => e.stopPropagation();
-    toggle.onchange = () => { setOn(a, toggle.checked); render(); };
+    // Update this card in place: rebuilding it would skip the switch animation
+    toggle.onchange = () => {
+      setOn(a, toggle.checked);
+      toggle.checked = a.on; // stays off if the chosen date has passed
+      card.firstChild.textContent = cardLabel(a);
+      store('clock-alarms', alarms);
+    };
     card.onclick = () => openSheet(a);
     return card;
   }));
@@ -275,7 +287,11 @@ function openSheet(a) {
 }
 
 function renderSheet() {
-  $('soundName').textContent = draft.sound ? draft.sound.name : 'Choose MP3';
+  const options = TONES.map((t, i) => new Option(t.name, i));
+  if (draft.sound) options.push(new Option(draft.sound.name, 'own'));
+  $('tone').replaceChildren(...options);
+  $('tone').value = draft.sound ? 'own' : draft.tone || 0;
+  $('soundName').textContent = 'Choose';
   $('sheetTime').innerHTML = timeHTML(draft);
   $('sheetStatus').textContent = draft.on ? 'Alarm is on' : 'Alarm is off';
   $('days').replaceChildren(...DAY_NAMES.map((day, i) => {
@@ -380,14 +396,44 @@ document.addEventListener('pointerdown', () => {
   audio.resume();
 });
 
-// Plain beep, used only when no MP3 has been chosen
-function beep() {
+// Built-in tones: these MP3 files are in the "alarm tones" folder next to the page
+const TONES = [
+  { name: 'Tone 1', file: 'alarm tones/tone1.mp3' },
+  { name: 'Tone 2', file: 'alarm tones/tone2.mp3' },
+  { name: 'Tone 3', file: 'alarm tones/tone3.mp3' }
+];
+const toneCache = [];
+let playId = 0;
+
+function loadTone(i) {
+  audio ||= new AudioContext();
+  toneCache[i] ||= fetch(TONES[i].file)
+    .then(r => { if (!r.ok) throw new Error(TONES[i].file + ' not found'); return r.arrayBuffer(); })
+    .then(data => audio.decodeAudioData(data))
+    .catch(e => { toneCache[i] = null; throw e; });
+  return toneCache[i];
+}
+TONES.forEach((t, i) => loadTone(i).catch(e => console.warn(e)));
+
+function stopSound() {
+  playId++;
+  player?.stop();
+  player = null;
+}
+
+// Plays the alarm's own MP3 if it has one, otherwise a built-in tone
+async function playSound(sound, tone = 0, seconds) {
+  stopSound();
+  const id = playId;
   if (!audio) return;
-  const osc = audio.createOscillator();
-  osc.frequency.value = 1000;
-  osc.connect(audio.destination);
-  osc.start();
-  osc.stop(audio.currentTime + 0.3);
+  const buffer = sound?.buffer || await loadTone(tone).catch(() => null);
+  if (!buffer || id !== playId) return; // stopped while loading
+  player = audio.createBufferSource();
+  player.buffer = buffer;
+  player.loop = true;
+  player.connect(audio.destination);
+  player.start();
+  if (seconds) player.stop(audio.currentTime + seconds);
 }
 
 // Snooze time applies to all alarms and is chosen in the three-dot menu
@@ -412,6 +458,16 @@ $('snoozeMenuBtn').onclick = () => {
   }));
   $('snoozeDialog').showModal();
 };
+
+// Picking a tone plays a short preview
+$('tone').onchange = () => {
+  if ($('tone').value === 'own') return;
+  draft.tone = Number($('tone').value);
+  delete draft.sound;
+  renderSheet();
+  playSound(null, draft.tone, 4);
+};
+$('sheet').onclose = stopSound;
 
 // The chosen MP3 is saved so it is still there after a reload
 $('sound').onchange = async () => {
@@ -441,19 +497,10 @@ function ring(a) {
   $('snoozeBtn').textContent = `Snooze ${settings.snooze} min`;
   $('ringTime').innerHTML = timeHTML(a);
   $('ring').showModal();
-  if (a.sound?.buffer && audio) {
-    player = audio.createBufferSource();
-    player.buffer = a.sound.buffer;
-    player.loop = true;
-    player.connect(audio.destination);
-    player.start();
-  }
-  const pulse = () => {
-    if (!a.sound?.buffer) beep();
-    if (a.vibrate) navigator.vibrate?.(500);
-  };
+  playSound(a.sound, a.tone);
+  const pulse = () => { if (a.vibrate) navigator.vibrate?.(500); };
   pulse();
-  ringTimer = setInterval(pulse, 1200);
+  ringTimer = setInterval(pulse, 1500);
 }
 
 $('stopBtn').onclick = () => $('ring').close();
@@ -462,7 +509,7 @@ $('snoozeBtn').onclick = () => {
   ringing.next = Date.now() + settings.snooze * 60000;
   $('ring').close();
 };
-$('ring').onclose = () => { clearInterval(ringTimer); player?.stop(); player = null; navigator.vibrate?.(0); ringing = null; render(); };
+$('ring').onclose = () => { clearInterval(ringTimer); stopSound(); navigator.vibrate?.(0); ringing = null; render(); };
 
 setInterval(() => {
   if (ringing) return;
@@ -496,7 +543,7 @@ async function loadSounds() {
     a.sound.buffer = await audio.decodeAudioData(await file.arrayBuffer());
   }
 }
-loadSounds().catch(() => {}); // if this fails, the alarm uses the plain beep
+loadSounds().catch(() => {}); // if this fails, the alarm uses its built-in tone
 
 /* Timer, stopwatch and tabs. Wrapped so its names don't clash with the alarm code. */
 (() => {
@@ -523,16 +570,8 @@ function watchText(ms) {
   return (h ? h + ':' : '') + pad(Math.floor(c / 6000) % 60) + ':' + pad(Math.floor(c / 100) % 60) + '.' + pad(c % 100);
 }
 
-function beep() {
+function buzz() {
   navigator.vibrate?.([300, 150, 300]);
-  if (!audio) return;
-  for (let i = 0; i < 3; i++) {
-    const osc = audio.createOscillator();
-    osc.frequency.value = 880;
-    osc.connect(audio.destination);
-    osc.start(audio.currentTime + i * 0.25);
-    osc.stop(audio.currentTime + i * 0.25 + 0.15);
-  }
 }
 
 function drawTimer() {
@@ -546,6 +585,7 @@ function drawTimer() {
 
 function resetTimer() {
   clearInterval(alarm);
+  stopSound();
   timerState = 'idle';
   drawTimer();
 }
@@ -602,8 +642,9 @@ setInterval(() => {
   if (!left) {
     timerState = 'done';
     showPage('timer');
-    beep();
-    alarm = setInterval(beep, 1500);
+    buzz();
+    playSound(null, 0);
+    alarm = setInterval(buzz, 1500);
   }
   drawTimer();
 }, 50);
