@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Clock</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#111416">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Clock">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="icon" href="icon-192.png">
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+:root {
+  --bg: #111416; --card: #171d23; --sheet: #191c20; --item: #272a2f;
+  --text: #e1e2e8; --muted: #c1c7ce; --blue: #8acefc; --purple: #4b4262;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 16px Figtree, system-ui, sans-serif; }
+[hidden] { display: none !important; }
+button, input, select { font: inherit; color: inherit; background: none; border: 0; }
+button { cursor: pointer; }
+main { max-width: 420px; margin: auto; padding: 12px 14px 190px; }
+header { display: flex; justify-content: space-between; align-items: center; position: relative; padding: 4px 8px 20px; }
+h1 { font-size: 22px; font-weight: 400; }
+.icon { font-size: 24px; }
+#clearBtn { position: absolute; right: 0; top: 36px; background: var(--item); padding: 12px 18px; border-radius: 8px; z-index: 1; }
+
+.card { background: var(--card); border-radius: 24px; padding: 30px 20px 18px; margin-bottom: 10px; cursor: pointer; color: var(--muted); }
+.card .row { margin-top: 24px; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.time { font-size: 46px; font-weight: 300; }
+.time small { font-size: 16px; margin-left: 4px; }
+.big { font-weight: 500; color: var(--text); }
+
+.switch { appearance: none; flex: none; width: 52px; height: 32px; border-radius: 16px; border: 2px solid #8c9198; background: #33373b; position: relative; cursor: pointer; }
+.switch::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #8c9198; top: 6px; left: 6px; transition: .2s; }
+.switch:checked { background: var(--blue); border-color: var(--blue); }
+.switch:checked::after { background: #00344f; width: 24px; height: 24px; top: 2px; left: 22px; }
+
+#addBtn { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: max(16px, calc(50% - 196px)); width: 80px; height: 80px; border-radius: 24px; background: var(--purple); font-size: 36px; font-weight: 300; }
+
+dialog { color: var(--text); background: var(--sheet); border: 0; }
+dialog::backdrop { background: #000a; }
+.pill { background: #373a3e; border-radius: 30px; padding: 14px 24px; }
+.primary { background: var(--blue); color: #00344f; }
+.danger { color: #ffb4ab; }
+
+#sheet { width: 100%; max-width: 420px; margin: auto auto 0; max-height: 92dvh; padding: 14px 14px 20px; border-radius: 28px 28px 0 0; }
+.handle { width: 48px; height: 4px; border-radius: 2px; background: #8c9198; margin: 0 auto 20px; }
+#sheet .row { padding: 0 8px; }
+#days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; margin: 20px 0; }
+#days button { aspect-ratio: 1.05; border-radius: 14px; background: #0c0f12; }
+#days button.on { background: var(--blue); color: #00344f; border-radius: 50%; }
+.schedule input { width: 24px; opacity: .7; }
+.schedule input:valid { width: auto; }
+.group { margin: 20px 0; border-radius: 18px; overflow: hidden; display: grid; gap: 2px; }
+.item { display: flex; align-items: center; gap: 14px; background: var(--item); padding: 0 24px; min-height: 60px; }
+.item span { flex: 1; white-space: nowrap; }
+.item input:not(.switch) { min-width: 0; text-align: right; }
+.item em { font-style: normal; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+
+#picker { margin: auto; width: min(94vw, 360px); padding: 24px; border-radius: 28px; background: var(--item); }
+.fields { display: flex; gap: 8px; margin-top: 20px; align-items: flex-start; }
+.fields label { flex: 1; min-width: 0; font-size: 14px; color: var(--muted); }
+.fields input { width: 100%; height: 88px; text-align: center; font-size: 52px; background: #33363b; border-radius: 10px; margin-bottom: 4px; border: 2px solid transparent; outline: 0; }
+.fields input:focus { background: #004c6d; border-color: var(--blue); color: #c8e6ff; }
+.fields > b { font-size: 52px; line-height: 80px; }
+.ampm { display: grid; gap: 4px; }
+.ampm button { width: 58px; height: 42px; border: 2px solid #8c9198; border-radius: 12px; }
+.ampm button.on { background: var(--purple); border-radius: 22px; }
+.actions { display: flex; justify-content: flex-end; gap: 32px; margin-top: 30px; color: var(--blue); }
+
+#ring { margin: auto; padding: 36px; border-radius: 28px; text-align: center; }
+#ring .time { margin: 12px 0 28px; font-size: 64px; }
+#ring button { margin: 4px; }
+
+#timer, #stopwatch { min-height: calc(100dvh - 140px); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 28px; text-align: center; }
+#timer h1, #stopwatch h1 { color: var(--muted); font-size: 18px; }
+#timer .time, #stopwatch .time { font-size: clamp(3rem, 16vw, 5.5rem); font-variant-numeric: tabular-nums; }
+.pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pickers label { display: grid; gap: 6px; color: var(--muted); font-size: 14px; }
+.pickers select { width: 100%; height: 80px; border-radius: 18px; background: var(--item); font-size: 32px; text-align: center; text-align-last: center; }
+.controls { display: flex; gap: 12px; }
+.controls button { flex: 1; min-height: 60px; border-radius: 30px; background: var(--item); }
+.controls button:disabled { opacity: .4; }
+.controls .primary { background: var(--blue); color: #00344f; }
+#laps { list-style: none; padding: 0; max-height: 30dvh; overflow-y: auto; }
+#laps li { display: flex; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid var(--item); font-variant-numeric: tabular-nums; }
+nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; background: var(--sheet); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+nav button { flex: 1; max-width: 140px; min-height: 48px; border-radius: 24px; color: var(--muted); }
+nav button[aria-current="page"] { background: var(--purple); color: var(--text); }
+</style>
+</head>
+<body>
+  <main>
+    <section id="alarms">
+    <header>
+      <h1>Alarms</h1>
+      <button id="menuBtn" class="icon" aria-label="More options">⋮</button>
+      <button id="clearBtn" hidden>Delete all alarms</button>
+    </header>
+    <div id="list"></div>
+    <button id="addBtn" aria-label="Add alarm">+</button>
+    </section>
+    <section id="timer" hidden>
+      <h1>Countdown timer</h1>
+      <div class="pickers" id="pickers">
+        <label><select id="h"></select>Hours</label>
+        <label><select id="m"></select>Minutes</label>
+        <label><select id="s"></select>Seconds</label>
+      </div>
+      <div class="time" id="count" role="timer" hidden></div>
+      <div class="controls"><button id="tReset">Reset</button><button class="primary" id="tStart">Start</button></div>
+    </section>
+    <section id="stopwatch" hidden>
+      <h1>Stopwatch</h1>
+      <div class="time" id="elapsed" role="timer">00:00.00</div>
+      <div class="controls"><button id="sSecond">Reset</button><button class="primary" id="sStart">Start</button></div>
+      <ol id="laps"></ol>
+    </section>
+  </main>
+  <nav aria-label="Mode">
+    <button data-page="alarms" aria-current="page">Alarms</button>
+    <button data-page="timer">Timer</button>
+    <button data-page="stopwatch">Stopwatch</button>
+  </nav>
+
+  <dialog id="sheet">
+    <div class="handle"></div>
+    <div class="row">
+      <div id="sheetTime" class="time big"></div>
+      <button id="editBtn" class="pill">Edit</button>
+    </div>
+    <div id="days"></div>
+    <div class="row">
+      <span id="sheetStatus"></span>
+      <label class="schedule">📅 Schedule alarm <input type="date" id="date"></label>
+    </div>
+    <div class="group">
+      <label class="item">🏷️ <span>Alarm name</span><input id="name" placeholder="Alarm" maxlength="30"></label>
+      <label class="item">🔔 <span>Sound</span><em id="soundName"></em><input type="file" id="sound" accept="audio/*,.mp3" hidden></label>
+      <label class="item">📳 <span>Vibrate</span><input type="checkbox" id="vibrate" class="switch"></label>
+    </div>
+    <div class="row">
+      <button id="deleteBtn" class="pill danger">Delete</button>
+      <button id="saveBtn" class="pill primary">Save</button>
+    </div>
+  </dialog>
+
+  <dialog id="picker">
+    <p>Select time</p>
+    <div class="fields">
+      <label><input id="hour" inputmode="numeric" maxlength="2">Hour</label>
+      <b>:</b>
+      <label><input id="minute" inputmode="numeric" maxlength="2">Minute</label>
+      <div class="ampm">
+        <button data-p="am">a.m.</button>
+        <button data-p="pm">p.m.</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="cancelBtn">Cancel</button>
+      <button id="okBtn">OK</button>
+    </div>
+  </dialog>
+
+  <dialog id="ring">
+    <p id="ringName"></p>
+    <div id="ringTime" class="time big"></div>
+    <button id="snoozeBtn" class="pill">Snooze 10 min</button>
+    <button id="stopBtn" class="pill primary">Stop</button>
+  </dialog>
+
+  <script>
+const $ = id => document.getElementById(id);
+// Saving: settings go in localStorage, MP3 files in IndexedDB (they are too big for localStorage)
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function store(key, value) {
+  // the decoded audio ("buffer") is not saved, it is rebuilt from the MP3
+  try { localStorage.setItem(key, JSON.stringify(value, (k, v) => k === 'buffer' ? undefined : v)); } catch {}
+}
+function soundDB(mode, action) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('clock-sounds', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('sounds');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const tx = open.result.transaction('sounds', mode);
+      const request = action(tx.objectStore('sounds'));
+      tx.oncomplete = () => { open.result.close(); resolve(request.result); };
+      tx.onabort = () => { open.result.close(); reject(tx.error); };
+    };
+  });
+}
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// Saved alarms, or one sample alarm on the first visit
+let alarms = load('clock-alarms') || [{ id: 1, h: 19, m: 15, days: [], date: '', name: '', sound: null, vibrate: true, on: false, next: 0 }];
+let draft = null;      // copy of the alarm being edited
+let period = 'am';
+let ringing = null;
+let audio, ringTimer, player;
+
+const timeHTML = a => `${a.h % 12 || 12}:${String(a.m).padStart(2, '0')}<small>${a.h < 12 ? 'am' : 'pm'}</small>`;
+
+// Timestamp of the next time this alarm should ring (0 if the chosen date has passed)
+function nextTime(a) {
+  const now = new Date();
+  const d = a.date ? new Date(a.date + 'T00:00') : new Date();
+  d.setHours(a.h, a.m, 0, 0);
+  if (a.date) return d > now ? d.getTime() : 0;
+  while (d <= now || (a.days.length && !a.days.includes(d.getDay()))) d.setDate(d.getDate() + 1);
+  return d.getTime();
+}
+
+function setOn(a, on) {
+  a.next = on ? nextTime(a) : 0;
+  a.on = a.next > 0;
+}
+
+function status(a) {
+  if (!a.on) return 'Not scheduled';
+  const d = new Date(a.next);
+  if (a.days.length) return a.days.length === 7 ? 'Every day' : [...a.days].sort().map(i => DAY_NAMES[i]).join(', ');
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return 'Today';
+  today.setDate(today.getDate() + 1);
+  return d.toDateString() === today.toDateString() ? 'Tomorrow' : d.toDateString().slice(0, 10);
+}
+
+function render() {
+  store('clock-alarms', alarms);
+  $('list').replaceChildren(...alarms.map(a => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div></div><div class="row"><div class="time">${timeHTML(a)}</div>
+      <input type="checkbox" class="switch" aria-label="Alarm on or off"></div>`;
+    card.firstChild.textContent = (a.name ? a.name + ' · ' : '') + status(a);
+    const toggle = card.querySelector('input');
+    toggle.checked = a.on;
+    toggle.onclick = e => e.stopPropagation();
+    toggle.onchange = () => { setOn(a, toggle.checked); render(); };
+    card.onclick = () => openSheet(a);
+    return card;
+  }));
+}
+
+/* Edit sheet */
+function openSheet(a) {
+  draft = { ...a, days: [...a.days] };
+  $('name').value = draft.name;
+  $('sound').value = '';
+  $('vibrate').checked = draft.vibrate;
+  $('date').value = draft.date;
+  renderSheet();
+  $('sheet').showModal();
+}
+
+function renderSheet() {
+  $('soundName').textContent = draft.sound ? draft.sound.name : 'Choose MP3';
+  $('sheetTime').innerHTML = timeHTML(draft);
+  $('sheetStatus').textContent = draft.on ? 'Alarm is on' : 'Alarm is off';
+  $('days').replaceChildren(...DAY_NAMES.map((day, i) => {
+    const b = document.createElement('button');
+    b.textContent = day[0];
+    b.setAttribute('aria-label', day);
+    b.className = draft.days.includes(i) ? 'on' : '';
+    b.onclick = () => {
+      draft.days = draft.days.includes(i) ? draft.days.filter(x => x !== i) : [...draft.days, i];
+      draft.date = $('date').value = '';
+      renderSheet();
+    };
+    return b;
+  }));
+}
+
+$('date').onchange = () => { draft.date = $('date').value; draft.days = []; renderSheet(); };
+
+$('saveBtn').onclick = () => {
+  Object.assign(draft, { name: $('name').value.trim(), vibrate: $('vibrate').checked });
+  setOn(draft, true);
+  if (!draft.on) return alert('Pick a date and time in the future.');
+  alarms = alarms.map(a => a.id === draft.id ? draft : a);
+  $('sheet').close();
+  render();
+};
+
+$('deleteBtn').onclick = () => {
+  alarms = alarms.filter(a => a.id !== draft.id);
+  $('sheet').close();
+  render();
+};
+
+// Tapping outside the sheet or time picker closes it without saving
+['sheet', 'picker'].forEach(id => {
+  const dialog = $(id);
+  const outside = e => {
+    const r = dialog.getBoundingClientRect();
+    return e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom);
+  };
+  let startedOutside = false; // so dragging from inside to outside doesn't close it
+  dialog.addEventListener('pointerdown', e => startedOutside = outside(e));
+  dialog.addEventListener('click', e => { if (startedOutside && outside(e)) dialog.close(); });
+});
+
+// Tapping anywhere else closes the menu, without opening what was tapped
+document.addEventListener('click', e => {
+  if ($('clearBtn').hidden || e.target.closest('#menuBtn, #clearBtn')) return;
+  $('clearBtn').hidden = true;
+  e.stopPropagation();
+  e.preventDefault();
+}, true);
+
+/* Time picker */
+function setPeriod(p) {
+  period = p;
+  document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+}
+
+function openPicker() {
+  const h = draft ? draft.h : new Date().getHours();
+  const m = draft ? draft.m : new Date().getMinutes();
+  $('hour').value = String(h % 12 || 12).padStart(2, '0');
+  $('minute').value = String(m).padStart(2, '0');
+  setPeriod(h < 12 ? 'am' : 'pm');
+  $('picker').showModal();
+  $('hour').select();
+}
+
+document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => setPeriod(b.dataset.p));
+['hour', 'minute'].forEach(id => $(id).onfocus = e => e.target.select());
+
+$('addBtn').onclick = () => { draft = null; openPicker(); };
+$('editBtn').onclick = openPicker;
+$('cancelBtn').onclick = () => $('picker').close();
+
+$('okBtn').onclick = () => {
+  const hText = $('hour').value.trim(), mText = $('minute').value.trim();
+  const h = Number(hText), m = Number(mText);
+  if (!/^\d{1,2}$/.test(hText) || h < 1 || h > 12) return $('hour').focus();
+  if (!/^\d{1,2}$/.test(mText) || m > 59) return $('minute').focus();
+  const time = { h: h % 12 + (period === 'pm' ? 12 : 0), m };
+  $('picker').close();
+  if (draft) {
+    Object.assign(draft, time);
+    renderSheet();
+  } else {
+    const a = { id: Date.now(), ...time, days: [], date: '', name: '', sound: null, vibrate: true };
+    setOn(a, true);
+    alarms.push(a);
+    render();
+  }
+};
+
+/* Menu */
+$('menuBtn').onclick = () => $('clearBtn').hidden = !$('clearBtn').hidden;
+$('clearBtn').onclick = () => { alarms = []; $('clearBtn').hidden = true; render(); };
+
+/* Ringing. Browsers only allow sound after the user has tapped the page. */
+document.addEventListener('pointerdown', () => {
+  audio ||= new AudioContext();
+  audio.resume();
+});
+
+// Plain beep, used only when no MP3 has been chosen
+function beep() {
+  if (!audio) return;
+  const osc = audio.createOscillator();
+  osc.frequency.value = 1000;
+  osc.connect(audio.destination);
+  osc.start();
+  osc.stop(audio.currentTime + 0.3);
+}
+
+// The chosen MP3 is saved so it is still there after a reload
+$('sound').onchange = async () => {
+  const file = $('sound').files[0];
+  if (!file) return;
+  const target = draft;
+  audio ||= new AudioContext();
+  $('soundName').textContent = 'Loading…';
+  try {
+    const buffer = await audio.decodeAudioData(await file.arrayBuffer());
+    const key = String(Date.now());
+    target.sound = { name: file.name, key, buffer };
+    soundDB('readwrite', s => s.put(file, key)).catch(() => alert('The MP3 could not be saved, so it will be lost on reload.'));
+  } catch {
+    alert('That file could not be played. Try another MP3.');
+  }
+  renderSheet();
+};
+
+// Short buzz when Vibrate is switched on, as a quick test
+$('vibrate').onchange = () => { if ($('vibrate').checked) navigator.vibrate?.(200); };
+
+function ring(a) {
+  ringing = a;
+  $('ringName').textContent = a.name || 'Alarm';
+  $('ringTime').innerHTML = timeHTML(a);
+  $('ring').showModal();
+  if (a.sound?.buffer && audio) {
+    player = audio.createBufferSource();
+    player.buffer = a.sound.buffer;
+    player.loop = true;
+    player.connect(audio.destination);
+    player.start();
+  }
+  const pulse = () => {
+    if (!a.sound?.buffer) beep();
+    if (a.vibrate) navigator.vibrate?.(500);
+  };
+  pulse();
+  ringTimer = setInterval(pulse, 1200);
+}
+
+$('stopBtn').onclick = () => $('ring').close();
+$('snoozeBtn').onclick = () => {
+  ringing.on = true;
+  ringing.next = Date.now() + 10 * 60000;
+  $('ring').close();
+};
+$('ring').onclose = () => { clearInterval(ringTimer); player?.stop(); player = null; navigator.vibrate?.(0); ringing = null; render(); };
+
+setInterval(() => {
+  if (ringing) return;
+  const due = alarms.find(a => a.on && Date.now() >= a.next);
+  if (!due) return;
+  // Repeating alarms move to the next day, one-time alarms switch off
+  due.date = '';
+  setOn(due, due.days.length > 0);
+  render();
+  ring(due);
+}, 1000);
+
+// Alarms that came due while the app was closed don't ring late
+alarms.forEach(a => {
+  if (a.on && Date.now() - a.next > 60000) {
+    a.date = '';
+    setOn(a, a.days.length > 0);
+  }
+});
+render();
+
+async function loadSounds() {
+  const used = alarms.map(a => a.sound?.key);
+  for (const key of await soundDB('readonly', s => s.getAllKeys())) {
+    if (!used.includes(key)) await soundDB('readwrite', s => s.delete(key)); // no alarm uses it
+  }
+  for (const a of alarms.filter(a => a.sound)) {
+    const file = await soundDB('readonly', s => s.get(a.sound.key));
+    if (!file) continue;
+    audio ||= new AudioContext();
+    a.sound.buffer = await audio.decodeAudioData(await file.arrayBuffer());
+  }
+}
+loadSounds().catch(() => {}); // if this fails, the alarm uses the plain beep
+
+/* Timer, stopwatch and tabs. Wrapped so its names don't clash with the alarm code. */
+(() => {
+const pad = n => String(n).padStart(2, '0');
+for (const [id, max] of [['h', 23], ['m', 59], ['s', 59]]) {
+  for (let i = 0; i <= max; i++) $(id).add(new Option(pad(i), i));
+}
+
+// Times are worked out from the clock, so they stay accurate if the browser slows down.
+let endAt = 0, left = 0, timerState = 'idle';   // idle, running, paused, done
+let alarm;
+let startedAt = 0, saved = 0, running = false, lapCount = 0;
+
+const selected = () => ((+$('h').value) * 3600 + (+$('m').value) * 60 + (+$('s').value)) * 1000;
+
+function clockText(ms) {
+  const t = Math.ceil(ms / 1000);
+  const h = Math.floor(t / 3600);
+  return (h ? pad(h) + ':' : '') + pad(Math.floor(t / 60) % 60) + ':' + pad(t % 60);
+}
+function watchText(ms) {
+  const c = Math.floor(ms / 10);
+  const h = Math.floor(c / 360000);
+  return (h ? h + ':' : '') + pad(Math.floor(c / 6000) % 60) + ':' + pad(Math.floor(c / 100) % 60) + '.' + pad(c % 100);
+}
+
+function beep() {
+  navigator.vibrate?.([300, 150, 300]);
+  if (!audio) return;
+  for (let i = 0; i < 3; i++) {
+    const osc = audio.createOscillator();
+    osc.frequency.value = 880;
+    osc.connect(audio.destination);
+    osc.start(audio.currentTime + i * 0.25);
+    osc.stop(audio.currentTime + i * 0.25 + 0.15);
+  }
+}
+
+function drawTimer() {
+  const idle = timerState === 'idle';
+  $('pickers').hidden = !idle;
+  $('count').hidden = idle;
+  $('count').textContent = timerState === 'done' ? 'Time’s up' : clockText(left);
+  $('tStart').textContent = { idle: 'Start', running: 'Pause', paused: 'Resume', done: 'Stop alarm' }[timerState];
+  $('tStart').disabled = idle && !selected();
+}
+
+function resetTimer() {
+  clearInterval(alarm);
+  timerState = 'idle';
+  drawTimer();
+}
+
+$('tStart').onclick = () => {
+  if (timerState === 'done') return resetTimer();
+  if (timerState === 'running') {
+    left = Math.max(0, endAt - Date.now());
+    timerState = 'paused';
+  } else {
+    if (timerState === 'idle') left = selected();
+    endAt = Date.now() + left;
+    timerState = 'running';
+  }
+  drawTimer();
+};
+$('tReset').onclick = resetTimer;
+$('pickers').onchange = drawTimer;
+
+function drawWatch() {
+  const ms = saved + (running ? Date.now() - startedAt : 0);
+  $('elapsed').textContent = watchText(ms);
+  $('sStart').textContent = running ? 'Pause' : saved ? 'Resume' : 'Start';
+  $('sSecond').textContent = running ? 'Lap' : 'Reset';
+}
+$('sStart').onclick = () => {
+  if (running) saved += Date.now() - startedAt;
+  else startedAt = Date.now();
+  running = !running;
+  drawWatch();
+};
+$('sSecond').onclick = () => {
+  if (running) {
+    const li = document.createElement('li');
+    li.append(`Lap ${++lapCount}`, Object.assign(document.createElement('b'), { textContent: watchText(saved + Date.now() - startedAt) }));
+    $('laps').prepend(li);
+  } else {
+    saved = lapCount = 0;
+    $('laps').replaceChildren();
+    drawWatch();
+  }
+};
+
+function showPage(page) {
+  for (const id of ['alarms', 'timer', 'stopwatch']) $(id).hidden = id !== page;
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.page === page ? 'page' : 'false'));
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
+
+setInterval(() => {
+  if (running) drawWatch();
+  if (timerState !== 'running') return;
+  left = Math.max(0, endAt - Date.now());
+  if (!left) {
+    timerState = 'done';
+    showPage('timer');
+    beep();
+    alarm = setInterval(beep, 1500);
+  }
+  drawTimer();
+}, 50);
+
+// keep the screen awake while something is running, where the browser allows it
+let lock = null;
+async function keepAwake() {
+  const needed = (running || timerState === 'running') && !document.hidden;
+  try {
+    if (needed && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen');
+    else if (!needed && lock) { await lock.release(); lock = null; }
+  } catch (e) {}
+}
+document.addEventListener('click', keepAwake);
+document.addEventListener('visibilitychange', keepAwake);
+
+function saveClock() {
+  store('clock-timer', {
+    endAt, left,
+    state: timerState === 'done' ? 'running' : timerState,
+    picks: ['h', 'm', 's'].map(id => $(id).value)
+  });
+  store('clock-stopwatch', {
+    startedAt, saved, running,
+    laps: [...$('laps').querySelectorAll('b')].map(b => b.textContent)
+  });
+}
+document.addEventListener('click', saveClock);
+document.addEventListener('change', saveClock);
+
+const t = load('clock-timer');
+if (t) {
+  ({ endAt, left, state: timerState } = t);
+  ['h', 'm', 's'].forEach((id, i) => $(id).value = t.picks[i]);
+}
+const w = load('clock-stopwatch');
+if (w) {
+  ({ startedAt, saved, running } = w);
+  lapCount = w.laps.length;
+  w.laps.forEach((time, i) => {
+    const li = document.createElement('li');
+    li.append(`Lap ${lapCount - i}`, Object.assign(document.createElement('b'), { textContent: time }));
+    $('laps').append(li);
+  });
+}
+drawWatch();
+drawTimer();
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
