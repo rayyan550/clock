@@ -102,7 +102,10 @@ button.item { width: 100%; text-align: left; }
 #ring .time { margin: 12px 0 28px; font-size: 64px; }
 #ring button { margin: 4px; }
 
-#timer, #stopwatch { min-height: calc(100dvh - 140px); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 28px; text-align: center; }
+/* Timer and stopwatch fill exactly the space above the tab bar */
+main:has(> #alarms[hidden]) { padding-top: 0; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+#laps:empty { display: none; }
+#timer, #stopwatch { min-height: calc(100dvh - 68px - env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 28px; text-align: center; }
 #timer h1, #stopwatch h1 { color: var(--muted); font-size: 18px; }
 #timer .time, #stopwatch .time { font-size: clamp(3rem, 16vw, 5.5rem); font-variant-numeric: tabular-nums; }
 .pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
