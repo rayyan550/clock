@@ -40,7 +40,7 @@ h1 { font-size: 22px; font-weight: 400; }
 .switch:checked { background: var(--blue); border-color: var(--blue); }
 .switch:checked::after { background: #00344f; width: 24px; height: 24px; top: 2px; left: 22px; }
 
-#addBtn { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: max(16px, calc(50% - 196px)); width: 80px; height: 80px; border-radius: 24px; background: var(--purple); font-size: 36px; font-weight: 300; }
+#addBtn { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: max(16px, calc(50% - 196px)); width: 80px; height: 80px; border-radius: 24px; background: var(--blue); color: #00344f; font-size: 36px; font-weight: 300; }
 
 dialog { color: var(--text); background: var(--sheet); border: 0; }
 dialog::backdrop { background: #000a; }
@@ -91,7 +91,7 @@ dialog::backdrop { background: #000a; }
 #laps li { display: flex; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid var(--item); font-variant-numeric: tabular-nums; }
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; background: var(--sheet); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
 nav button { flex: 1; max-width: 140px; min-height: 48px; border-radius: 24px; color: var(--muted); }
-nav button[aria-current="page"] { background: var(--purple); color: var(--text); }
+nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
 </style>
 </head>
 <body>
