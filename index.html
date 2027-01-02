@@ -113,9 +113,9 @@ main:has(> #alarms[hidden]) { padding-top: 0; padding-bottom: calc(68px + env(sa
 #timer, #stopwatch { min-height: calc(100dvh - 68px - env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 28px; text-align: center; }
 #timer h1, #stopwatch h1 { color: var(--muted); font-size: 18px; }
 #stopwatch .time { font-size: clamp(3rem, 16vw, 5.5rem); font-variant-numeric: tabular-nums; }
-#timerDialog { margin: auto; width: min(92vw, 380px); padding: 60px 24px 24px; border-radius: 28px; text-align: center; }
+#timerDialog { margin: auto; width: min(92vw, 380px); padding: 56px 24px 20px; border-radius: 28px; text-align: center; }
 #tClose { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%; font-size: 30px; line-height: 1; color: var(--muted); }
-#timerDialog[open] { display: flex; flex-direction: column; height: min(52dvh, 420px); }
+#timerDialog[open] { display: flex; flex-direction: column; height: min(42dvh, 320px); }
 #timerDialog .controls { flex: none; }
 #count { margin-block: auto; font-size: clamp(3rem, 15vw, 4.5rem); font-variant-numeric: tabular-nums; }
 .pickers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
