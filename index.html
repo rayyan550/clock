@@ -347,6 +347,9 @@ function renderSheet() {
   $('soundName').textContent = draft.sound ? draft.sound.name : draft.tone === -1 ? 'Silent' : TONES[draft.tone || 0].name;
   $('sheetTime').innerHTML = timeHTML(draft);
   $('sheetStatus').textContent = draft.on ? 'Alarm is on' : 'Alarm is off';
+  // With no date or weekdays chosen, show the day it will ring next. It is only displayed, so it follows time changes.
+  const next = draft.days.length ? '' : new Date(nextTime(draft)).toLocaleDateString('en-CA'); // YYYY-MM-DD
+  $('date').value = draft.date || next;
   $('days').replaceChildren(...DAY_NAMES.map((day, i) => {
     const b = document.createElement('button');
     b.textContent = day[0];
