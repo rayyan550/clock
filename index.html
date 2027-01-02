@@ -12,6 +12,7 @@
   <link rel="icon" href="icon-512.png">
   <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@300;400;500&display=swap" rel="stylesheet">
   <style>
+/* ===== SHARED: colors and basics ===== */
 :root {
   --bg: #111416; --card: #171d23; --sheet: #191c20; --item: #272a2f;
   --text: #e1e2e8; --muted: #c1c7ce; --blue: #7ec5f0; --purple: #4b4262;
@@ -22,6 +23,7 @@ body { background: var(--bg); color: var(--text); font: 16px Figtree, system-ui,
 [hidden] { display: none !important; }
 button, input, select { font: inherit; color: inherit; background: none; border: 0; }
 button { cursor: pointer; }
+/* ===== ALARMS: header, menu and cards ===== */
 main { max-width: 420px; margin: auto; padding: 12px 14px 190px; }
 header { display: flex; justify-content: space-between; align-items: center; position: relative; padding: 4px 8px 20px; }
 h1 { font-size: 22px; font-weight: 400; }
@@ -48,12 +50,14 @@ h1 { font-size: 22px; font-weight: 400; }
 
 #addBtn { position: fixed; bottom: calc(86px + env(safe-area-inset-bottom)); right: max(16px, calc(50% - 196px)); width: 80px; height: 80px; border-radius: 24px; background: var(--blue); color: #00344f; font-size: 36px; font-weight: 300; }
 
+/* ===== SHARED: dialogs and buttons ===== */
 dialog { color: var(--text); background: var(--sheet); border: 0; }
 dialog::backdrop { background: #000a; }
 .pill { background: #373a3e; border-radius: 30px; padding: 14px 24px; }
 .primary { background: var(--blue); color: #00344f; }
 .danger { color: #ffb4ab; }
 
+/* ===== ALARMS: edit sheet, sounds, time picker and ringing ===== */
 #sheet { width: 100%; max-width: 420px; margin: auto auto 0; max-height: 92dvh; padding: 14px 14px 20px; border-radius: 28px 28px 0 0; }
 .handle { width: 48px; height: 4px; border-radius: 2px; background: #8c9198; margin: 0 auto 20px; }
 #sheet .row { padding: 0 8px; }
@@ -102,6 +106,7 @@ button.item { width: 100%; text-align: left; }
 #ring .time { margin: 12px 0 28px; font-size: 64px; }
 #ring button { margin: 4px; }
 
+/* ===== TIMER AND STOPWATCH ===== */
 /* Timer and stopwatch fill exactly the space above the tab bar */
 main:has(> #alarms[hidden]) { padding-top: 0; padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
 #laps:empty { display: none; }
@@ -122,6 +127,7 @@ main:has(> #alarms[hidden]) { padding-top: 0; padding-bottom: calc(68px + env(sa
 .controls .primary { background: var(--blue); color: #00344f; }
 #laps { list-style: none; padding: 0; max-height: 30dvh; overflow-y: auto; }
 #laps li { display: flex; justify-content: space-between; padding: 10px 6px; border-bottom: 1px solid var(--item); font-variant-numeric: tabular-nums; }
+/* ===== SHARED: tab bar ===== */
 nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 8px; background: var(--sheet); padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
 nav button { flex: 1; max-width: 140px; min-height: 48px; border-radius: 24px; color: var(--muted); }
 nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
@@ -129,6 +135,7 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
 </head>
 <body>
   <main>
+    <!-- ===== ALARMS PAGE ===== -->
     <section id="alarms">
     <header>
       <h1>Alarms</h1>
@@ -141,6 +148,7 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
     <div id="list"></div>
     <button id="addBtn" aria-label="Add alarm">+</button>
     </section>
+    <!-- ===== TIMER PAGE ===== -->
     <section id="timer" hidden>
       <h1>Countdown timer</h1>
       <div class="pickers" id="pickers">
@@ -150,6 +158,7 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
       </div>
       <div class="controls"><button class="primary" id="tStart">Start</button></div>
     </section>
+    <!-- ===== STOPWATCH PAGE ===== -->
     <section id="stopwatch" hidden>
       <h1>Stopwatch</h1>
       <div class="time" id="elapsed" role="timer">00:00.00</div>
@@ -157,18 +166,21 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
       <ol id="laps"></ol>
     </section>
   </main>
+  <!-- ===== SHARED: tab bar ===== -->
   <nav aria-label="Mode">
     <button data-page="alarms" aria-current="page">Alarms</button>
     <button data-page="timer">Timer</button>
     <button data-page="stopwatch">Stopwatch</button>
   </nav>
 
+  <!-- ===== TIMER: countdown dialog ===== -->
   <dialog id="timerDialog" aria-label="Countdown timer">
     <button id="tClose" aria-label="Close">×</button>
     <div class="time" id="count" role="timer"></div>
     <div class="controls"><button id="tReset">Reset</button><button class="primary" id="tPause">Pause</button></div>
   </dialog>
 
+  <!-- ===== ALARMS: dialogs ===== -->
   <dialog id="sheet">
     <div class="handle"></div>
     <div class="row">
@@ -236,6 +248,7 @@ nav button[aria-current="page"] { background: var(--blue); color: #00344f; }
   </dialog>
 
   <script>
+/* ===== SHARED: helpers and saving ===== */
 const $ = id => document.getElementById(id);
 // Saving: settings go in localStorage, MP3 files in IndexedDB (they are too big for localStorage)
 function load(key) {
@@ -258,6 +271,7 @@ function soundDB(mode, action) {
   });
 }
 
+/* ===== ALARMS ===== */
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // Saved alarms, or one sample alarm on the first visit
@@ -265,7 +279,7 @@ let alarms = load('clock-alarms') || [{ id: 1, h: 19, m: 15, days: [], date: '',
 let draft = null;      // copy of the alarm being edited
 let period = 'am';
 let ringing = null;
-let audio, ringTimer, player;
+let audio, clockAlarm, player;
 
 const timeHTML = a => `${a.h % 12 || 12}:${String(a.m).padStart(2, '0')}<small>${a.h < 12 ? 'am' : 'pm'}</small>`;
 
@@ -630,7 +644,7 @@ function ring(a) {
   playSound(a.sound, a.tone);
   const pulse = () => { if (a.vibrate) navigator.vibrate?.(500); };
   pulse();
-  ringTimer = setInterval(pulse, 1500);
+  clockAlarm = setInterval(pulse, 1500);
 }
 
 $('stopBtn').onclick = () => $('ring').close();
@@ -639,7 +653,7 @@ $('snoozeBtn').onclick = () => {
   ringing.next = Date.now() + settings.snooze * 60000;
   $('ring').close();
 };
-$('ring').onclose = () => { clearInterval(ringTimer); stopSound(); navigator.vibrate?.(0); ringing = null; render(); };
+$('ring').onclose = () => { clearInterval(clockAlarm); stopSound(); navigator.vibrate?.(0); ringing = null; render(); };
 
 setInterval(() => {
   if (ringing) return;
@@ -672,14 +686,16 @@ loadSounds().catch(() => {}); // if this fails, the alarm uses its built-in tone
 
 /* Timer, stopwatch and tabs. Wrapped so its names don't clash with the alarm code. */
 (() => {
+/* ===== TIMER AND STOPWATCH: shared setup ===== */
 const pad = n => String(n).padStart(2, '0');
 for (const [id, max] of [['h', 23], ['m', 59], ['s', 59]]) {
   for (let i = 0; i <= max; i++) $(id).add(new Option(pad(i), i));
 }
 
 // Times are worked out from the clock, so they stay accurate if the browser slows down.
+/* ===== Variables ===== */
 let endAt = 0, left = 0, timerState = 'idle';   // idle, running, paused, done
-let alarm;
+let timerAlarm;
 let startedAt = 0, saved = 0, running = false, lapCount = 0;
 
 const selected = () => ((+$('h').value) * 3600 + (+$('m').value) * 60 + (+$('s').value)) * 1000;
@@ -699,6 +715,7 @@ function buzz() {
   navigator.vibrate?.([300, 150, 300]);
 }
 
+/* ===== TIMER ===== */
 function drawTimer() {
   const idle = timerState === 'idle';
   $('tStart').disabled = !selected();
@@ -712,7 +729,7 @@ function drawTimer() {
 
 // Closing the dialog ends the countdown and stops its alarm
 function endTimer() {
-  clearInterval(alarm);
+  clearInterval(timerAlarm);
   stopSound();
   timerState = 'idle';
   drawTimer();
@@ -737,7 +754,7 @@ $('tPause').onclick = () => {
 };
 // Reset goes back to the chosen time and waits for Play
 $('tReset').onclick = () => {
-  clearInterval(alarm);
+  clearInterval(timerAlarm);
   stopSound();
   left = selected();
   timerState = 'paused';
@@ -747,6 +764,7 @@ $('tClose').onclick = endTimer;
 $('timerDialog').oncancel = endTimer; // Esc key or Android back button
 $('pickers').onchange = drawTimer;
 
+/* ===== STOPWATCH ===== */
 function drawWatch() {
   const ms = saved + (running ? Date.now() - startedAt : 0);
   $('elapsed').textContent = watchText(ms);
@@ -771,12 +789,14 @@ $('sSecond').onclick = () => {
   }
 };
 
+/* ===== SHARED: tabs ===== */
 function showPage(page) {
   for (const id of ['alarms', 'timer', 'stopwatch']) $(id).hidden = id !== page;
   document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-current', b.dataset.page === page ? 'page' : 'false'));
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => showPage(b.dataset.page));
 
+/* ===== TIMER AND STOPWATCH: updates while running ===== */
 setInterval(() => {
   if (running) drawWatch();
   if (timerState !== 'running') return;
@@ -786,11 +806,12 @@ setInterval(() => {
     showPage('timer');
     buzz();
     playSound(null, 0);
-    alarm = setInterval(buzz, 1500);
+    timerAlarm = setInterval(buzz, 1500);
   }
   drawTimer();
 }, 50);
 
+/* ===== SHARED: keep screen awake ===== */
 // keep the screen awake while something is running, where the browser allows it
 let lock = null;
 async function keepAwake() {
@@ -803,6 +824,7 @@ async function keepAwake() {
 document.addEventListener('click', keepAwake);
 document.addEventListener('visibilitychange', keepAwake);
 
+/* ===== TIMER AND STOPWATCH: save and restore ===== */
 function saveClock() {
   store('clock-timer', {
     endAt, left,
@@ -836,6 +858,7 @@ drawWatch();
 drawTimer();
 })();
 
+/* ===== SHARED: offline support ===== */
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
